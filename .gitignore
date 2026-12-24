@@ -1,0 +1,28 @@
+# Build outputs
+bin/
+obj/
+
+# IDE and editor
+.vs/
+.idea/
+*.user
+*.suo
+
+# Logs and temporary files
+*.log
+*.tmp
+
+# Testing and coverage
+TestResults/
+*.coverage
+*.coveragexml
+
+# Local configuration and secrets
+.env
+appsettings.Local.json
+secrets.json
+
+# Operating system
+.DS_Store
+Thumbs.db
+Desktop.ini

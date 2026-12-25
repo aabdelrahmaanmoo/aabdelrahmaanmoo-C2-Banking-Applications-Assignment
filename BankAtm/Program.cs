@@ -26,6 +26,10 @@ const int denomination100 = 100;
 decimal currentBalance = openingBalance;
 decimal remainingDailyLimit = maxDailyLimit;
 
+// Session State
+decimal totalWithdrawn = 0;
+decimal totalDeposited = 0;
+
 // ATM State
 int availableNotes200 = initialNotes200;
 int availableNotes100 = initialNotes100;
@@ -164,6 +168,9 @@ if (isAuthenticated)
                 remainingDailyLimit -= withdrawalAmount;
                 currentBalance -= withdrawalAmount;
 
+                // Update Session State
+                totalWithdrawn += withdrawalAmount;
+
                 // Withdrawal Result
                 Console.WriteLine("\n===== WITHDRAWAL SUCCESSFUL =====");
                 Console.WriteLine($"Withdrawn Amount: {withdrawalAmount:N2} EGP");
@@ -243,20 +250,24 @@ if (isAuthenticated)
                         break;
                     }
 
+                    // Deposit Result
+                    Console.WriteLine("\n===== DEPOSIT SUCCESSFUL =====");
+                    Console.WriteLine($"Deposited Amount: {depositTotal:N2} EGP");
+                    Console.WriteLine($"{denomination100} EGP Notes: {deposited100}");
+                    Console.WriteLine($"{denomination200} EGP Notes: {deposited200}");
+
                     // Update Account State
                     currentBalance += depositTotal;
 
                     // Update ATM State
                     availableNotes100 += deposited100;
                     availableNotes200 += deposited200;
-
                     atmBalance += depositTotal;
 
-                    // Deposit Result
-                    Console.WriteLine("\n===== DEPOSIT SUCCESSFUL =====");
-                    Console.WriteLine($"Deposited Amount: {depositTotal:N2} EGP");
-                    Console.WriteLine($"{denomination100} EGP Notes: {deposited100}");
-                    Console.WriteLine($"{denomination200} EGP Notes: {deposited200}");
+                    // Update Session State
+                    totalDeposited += depositTotal;
+
+                    // Display Updated Balance
                     Console.WriteLine($"Current Balance: {currentBalance:N2} EGP");
                     Console.WriteLine("==============================\n");
 
@@ -268,6 +279,31 @@ if (isAuthenticated)
         }
 
     } while (choice != 4);
+
+    // Determine Balance Status
+    string balanceStatus;
+
+    if (currentBalance > openingBalance)
+    {
+        balanceStatus = "Increased";
+    }
+    else if (currentBalance < openingBalance)
+    {
+        balanceStatus = "Decreased";
+    }
+    else
+    {
+        balanceStatus = "Unchanged";
+    }
+
+    // Session Summary
+    Console.WriteLine("\n===== SESSION SUMMARY =====");
+    Console.WriteLine($"Opening Balance: {openingBalance:N2} EGP");
+    Console.WriteLine($"Total Withdrawn: {totalWithdrawn:N2} EGP");
+    Console.WriteLine($"Total Deposited: {totalDeposited:N2} EGP");
+    Console.WriteLine($"Final Balance: {currentBalance:N2} EGP");
+    Console.WriteLine($"Balance Status: {balanceStatus}");
+    Console.WriteLine("===========================");
 }
 else
 {

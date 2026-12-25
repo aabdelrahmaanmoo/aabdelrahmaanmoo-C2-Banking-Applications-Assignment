@@ -6,6 +6,9 @@ const string correctPin = "1234";
 const int menuFirstChoice = 1;
 const int menuLastChoice = 4;
 
+// Constants - Deposit Rules
+const decimal maximumDepositPerTime = 20000;
+
 // Constants - Withdrawal Rules
 const decimal openingBalance = 15000;
 const decimal minimumWithdrawal = 100;
@@ -88,83 +91,84 @@ if (isAuthenticated)
 
                 // Read Withdrawal Amount
                 Console.Write("Enter Amount: ");
-                string? amountInput = Console.ReadLine();
+                string? withdrawalAmountInput = Console.ReadLine();
 
-                bool isValidAmount = decimal.TryParse(amountInput, out decimal amount);
+                bool isValidWithdrawalAmount = decimal.TryParse(withdrawalAmountInput, out decimal withdrawalAmount);
 
                 // Input Validation
-                if (!isValidAmount)
+                if (!isValidWithdrawalAmount)
                 {
                     Console.WriteLine("Invalid amount. Please enter a valid number.");
                     break;
                 }
 
-                if (amount < minimumWithdrawal)
+                if (withdrawalAmount < minimumWithdrawal)
                 {
                     Console.WriteLine($"Minimum withdrawal amount is {minimumWithdrawal:N2} EGP.");
                     break;
                 }
 
-                if (amount > maximumWithdrawal)
+                if (withdrawalAmount > maximumWithdrawal)
                 {
                     Console.WriteLine($"Maximum withdrawal amount is {maximumWithdrawal:N2} EGP.");
                     break;
                 }
 
-                if (amount % denomination100 != 0)
+                if (withdrawalAmount % denomination100 != 0)
                 {
                     Console.WriteLine($"Withdrawal amount must be a multiple of {denomination100} EGP.");
                     break;
                 }
 
                 // Business Rules Validation
-                if (amount > currentBalance)
+                if (withdrawalAmount > currentBalance)
                 {
                     Console.WriteLine("Insufficient account balance.");
                     break;
                 }
 
-                if (amount > remainingDailyLimit)
+                if (withdrawalAmount > remainingDailyLimit)
                 {
                     Console.WriteLine($"Daily withdrawal limit exceeded. Remaining limit: {remainingDailyLimit:N2} EGP.");
                     break;
                 }
 
-                if (amount > atmBalance)
+                if (withdrawalAmount > atmBalance)
                 {
                     Console.WriteLine("Insufficient cash in the ATM.");
                     break;
                 }
 
                 // Calculate Required Banknotes
-                int requiredNotes200 = Math.Min((int)(amount / denomination200), availableNotes200);
+                int withdrawalNotes200 = Math.Min((int)(withdrawalAmount / denomination200), availableNotes200);
 
-                decimal remainingAmount = amount - (requiredNotes200 * denomination200);
+                decimal remainingWithdrawalAmount = withdrawalAmount - (withdrawalNotes200 * denomination200);
 
-                int requiredNotes100 = (int)(remainingAmount / denomination100);
+                int withdrawalNotes100 = (int)(remainingWithdrawalAmount / denomination100);
 
                 // Validate Banknotes Availability
-                if (requiredNotes100 > availableNotes100)
+                if (withdrawalNotes100 > availableNotes100)
                 {
                     Console.WriteLine("The ATM cannot dispense the exact requested amount.");
                     break;
                 }
 
                 // Update ATM State
-                availableNotes200 -= requiredNotes200;
-                availableNotes100 -= requiredNotes100;
+                availableNotes200 -= withdrawalNotes200;
+                availableNotes100 -= withdrawalNotes100;
 
-                atmBalance = (availableNotes200 * denomination200) + (availableNotes100 * denomination100);
+                atmBalance = (availableNotes200 * denomination200)
+                           + (availableNotes100 * denomination100);
 
                 // Update Account State
-                remainingDailyLimit -= amount;
-                currentBalance -= amount;
+                remainingDailyLimit -= withdrawalAmount;
+                currentBalance -= withdrawalAmount;
 
                 // Withdrawal Result
                 Console.WriteLine("\n===== WITHDRAWAL SUCCESSFUL =====");
-                Console.WriteLine($"Withdrawn Amount: {amount:N2} EGP");
-                Console.WriteLine($"{denomination200} EGP Notes: {requiredNotes200}");
-                Console.WriteLine($"{denomination100} EGP Notes: {requiredNotes100}");
+                Console.WriteLine($"Withdrawn Amount: {withdrawalAmount:N2} EGP");
+                Console.WriteLine($"{denomination200} EGP Notes: {withdrawalNotes200}");
+                Console.WriteLine($"{denomination100} EGP Notes: {withdrawalNotes100}");
                 Console.WriteLine($"Current Balance: {currentBalance:N2} EGP");
                 Console.WriteLine($"Remaining Daily Limit: {remainingDailyLimit:N2} EGP");
                 Console.WriteLine("=================================\n");
@@ -173,9 +177,91 @@ if (isAuthenticated)
 
             // Cash Deposit
             case 3:
-                Console.WriteLine("[3]. Deposit Cash");
-                break;
+                {
+                    Console.WriteLine("\n===== CASH DEPOSIT =====");
 
+                    // Read Banknote Count
+                    Console.Write("How many banknotes do you have? ");
+                    string? depositBanknotesInput = Console.ReadLine();
+
+                    bool isValidBanknoteCount = int.TryParse(depositBanknotesInput, out int banknoteCount);
+
+                    if (!isValidBanknoteCount || banknoteCount <= 0)
+                    {
+                        Console.WriteLine("Invalid banknote count. Enter a positive number.");
+                        break;
+                    }
+
+                    Console.WriteLine($"\nThe ATM only accepts {denomination100} and {denomination200} EGP banknotes.");
+
+                    // Deposit State
+                    decimal depositTotal = 0;
+
+                    int deposited100 = 0;
+                    int deposited200 = 0;
+
+                    // Process Banknotes
+                    for (int i = 1; i <= banknoteCount; i++)
+                    {
+                        Console.Write($"Enter banknote {i}: ");
+                        string? banknoteAmountInput = Console.ReadLine();
+
+                        bool isValidBanknoteAmount = decimal.TryParse(banknoteAmountInput, out decimal banknoteAmount);
+
+                        // Validate Banknote
+                        if (!isValidBanknoteAmount ||
+                            (banknoteAmount != denomination100 && banknoteAmount != denomination200))
+                        {
+                            Console.WriteLine($"Rejected. Only {denomination100} and {denomination200} EGP banknotes are accepted.");
+                            continue;
+                        }
+
+                        // Validate Deposit Limit
+                        if (depositTotal + banknoteAmount > maximumDepositPerTime)
+                        {
+                            Console.WriteLine($"Deposit limit of {maximumDepositPerTime:N2} EGP exceeded. Banknote rejected.");
+                            break;
+                        }
+
+                        // Accept Banknote
+                        depositTotal += banknoteAmount;
+
+                        if (banknoteAmount == denomination100)
+                        {
+                            deposited100++;
+                        }
+                        else
+                        {
+                            deposited200++;
+                        }
+                    }
+
+                    // Validate Deposit Result
+                    if (depositTotal == 0)
+                    {
+                        Console.WriteLine("No deposit was made.");
+                        break;
+                    }
+
+                    // Update Account State
+                    currentBalance += depositTotal;
+
+                    // Update ATM State
+                    availableNotes100 += deposited100;
+                    availableNotes200 += deposited200;
+
+                    atmBalance += depositTotal;
+
+                    // Deposit Result
+                    Console.WriteLine("\n===== DEPOSIT SUCCESSFUL =====");
+                    Console.WriteLine($"Deposited Amount: {depositTotal:N2} EGP");
+                    Console.WriteLine($"{denomination100} EGP Notes: {deposited100}");
+                    Console.WriteLine($"{denomination200} EGP Notes: {deposited200}");
+                    Console.WriteLine($"Current Balance: {currentBalance:N2} EGP");
+                    Console.WriteLine("==============================\n");
+
+                    break;
+                }
             // Exit
             case 4:
                 break;
